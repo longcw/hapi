@@ -59,7 +59,10 @@
           "type": "string"
         }
       },
-      "required": ["publicKey", "privateKey"]
+      "required": [
+        "publicKey",
+        "privateKey"
+      ]
     },
     "machineId": {
       "type": "string",
@@ -72,6 +75,11 @@
     "runnerAutoStartWhenRunningHappy": {
       "type": "boolean",
       "description": "Auto-start runner when running hapi command."
+    },
+    "injectAgentPrompt": {
+      "type": "boolean",
+      "default": true,
+      "description": "Inject HAPI's helper system prompt (change_title / display_image tool usage, commit credits) into launched agents (Claude, Codex, OpenCode). Set to false to keep agent system prompts pristine; session titles and inline images will no longer update automatically. Env override: HAPI_DISABLE_AGENT_PROMPT=1."
     }
   },
   "additionalProperties": false

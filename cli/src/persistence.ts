@@ -21,6 +21,10 @@ interface Settings {
   apiUrl?: string
   // Legacy field name (for migration, read-only)
   serverUrl?: string
+  // Inject HAPI's helper system prompt (title tool, display_image, commit
+  // credits) into launched agents. Default true; set false to keep agent
+  // prompts pristine. Env override: HAPI_DISABLE_AGENT_PROMPT=1.
+  injectAgentPrompt?: boolean
 }
 
 const defaultSettings: Settings = {}

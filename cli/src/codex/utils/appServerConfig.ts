@@ -2,6 +2,7 @@ import type { EnhancedMode } from '../loop';
 import type { CodexCliOverrides } from './codexCliOverrides';
 import type { McpServersConfig } from './buildHapiMcpBridge';
 import { codexSystemPrompt } from './systemPrompt';
+import { shouldInjectAgentPrompt } from '@/utils/agentPrompt';
 import type {
     ApprovalPolicy,
     SandboxMode,
@@ -96,10 +97,10 @@ function buildMcpServerConfig(mcpServers: McpServersConfig): Record<string, unkn
 function resolveInstructions(args: {
     baseInstructions?: string;
     developerInstructions?: string;
-}): { baseInstructions: string; developerInstructions: string } {
-    const baseInstructions = args.baseInstructions ?? codexSystemPrompt;
+}): { baseInstructions?: string; developerInstructions?: string } {
+    const baseInstructions = args.baseInstructions ?? (shouldInjectAgentPrompt() ? codexSystemPrompt : undefined);
     const developerInstructions = args.developerInstructions
-        ? `${baseInstructions}\n\n${args.developerInstructions}`
+        ? (baseInstructions ? `${baseInstructions}\n\n${args.developerInstructions}` : args.developerInstructions)
         : baseInstructions;
     return {
         baseInstructions,
@@ -133,7 +134,7 @@ export function buildThreadStartParams(args: {
     } = resolveInstructions(args);
     const configWithInstructions = {
         ...config,
-        developer_instructions: resolvedDeveloperInstructions,
+        ...(resolvedDeveloperInstructions ? { developer_instructions: resolvedDeveloperInstructions } : {}),
         ...(args.mode.modelReasoningEffort ? { model_reasoning_effort: args.mode.modelReasoningEffort } : {})
     };
 
@@ -141,8 +142,8 @@ export function buildThreadStartParams(args: {
         cwd: args.cwd,
         approvalPolicy: resolvedApprovalPolicy,
         sandbox: resolvedSandbox,
-        baseInstructions,
-        developerInstructions: resolvedDeveloperInstructions,
+        ...(baseInstructions ? { baseInstructions } : {}),
+        ...(resolvedDeveloperInstructions ? { developerInstructions: resolvedDeveloperInstructions } : {}),
         ...(Object.keys(configWithInstructions).length > 0 ? { config: configWithInstructions } : {})
     };
 
@@ -218,7 +219,11 @@ export function buildTurnStartParams(args: {
             settings: {
                 model,
                 reasoning_effort: modelReasoningEffort ?? null,
-                developer_instructions: appendCollaborationInstructions(developerInstructions)
+                // The spawn-agent rules are functional constraints, not HAPI
+                // branding — keep them even when prompt injection is disabled.
+                developer_instructions: developerInstructions
+                    ? appendCollaborationInstructions(developerInstructions)
+                    : codexCollaborationSpawnAgentInstructions
             }
         };
     } else if (model) {

@@ -23,7 +23,7 @@ interface OpencodeConfig {
         command: string[];
         enabled: boolean;
     }>;
-    instructions: string[];
+    instructions?: string[];
 }
 
 /**
@@ -31,18 +31,21 @@ interface OpencodeConfig {
  *
  * @param rootPath - The OPENCODE_CONFIG_DIR path
  * @param mcpServer - The hapi MCP server command configuration
- * @param instructions - The instruction text to write to the instructions file
+ * @param instructions - The instruction text to write to the instructions file,
+ *                       or null to omit instructions (prompt injection disabled)
  */
 export function ensureOpencodeConfig(
     rootPath: string,
     mcpServer: McpServerEntry,
-    instructions: string
+    instructions: string | null
 ): { configPath: string; instructionsPath: string } {
     mkdirSync(rootPath, { recursive: true });
 
     // Write instructions file
     const instructionsPath = join(rootPath, INSTRUCTIONS_FILENAME);
-    writeFileSafe(instructionsPath, instructions);
+    if (instructions) {
+        writeFileSafe(instructionsPath, instructions);
+    }
 
     // Build opencode.json config
     // Use absolute path for instructions since OpenCode resolves paths relative to project root
@@ -55,7 +58,7 @@ export function ensureOpencodeConfig(
                 enabled: true
             }
         },
-        instructions: [instructionsPath]
+        ...(instructions ? { instructions: [instructionsPath] } : {})
     };
 
     const configPath = join(rootPath, CONFIG_FILENAME);
